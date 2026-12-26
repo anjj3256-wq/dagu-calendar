@@ -93,7 +93,7 @@ const SH={원:rad(40,()=>48),물결:rad(72,t=>45+4*Math.sin(12*t)),
 const TAPE=[[0,0],[100,0],[96,4],[100,8],[96,12],[100,16],[96,20],[0,20],[4,16],[0,12],[4,8],[0,4]];
 function pattern(id,t,c,c2,sc){const w=esc(c2||'#FFF8E8'),k=Math.max(.2,Math.min(2,+sc||.5)),s={solid:'',dot:`<circle cx="5" cy="5" r="1.6" fill="${w}"/>`,big:`<circle cx="5" cy="5" r="3.2" fill="${w}"/>`,
  ging:`<path d="M0 0h5v10H0zM0 0h10v5H0z" fill="${w}" opacity=".45"/>`,stripe:`<path d="M0 0h4v10H0z" fill="${w}" opacity=".65"/>`,diag:`<path d="M-2 2L2-2M0 10L10 0M8 12L12 8" stroke="${w}" stroke-width="2.5"/>`,
- star:`<text x="1" y="8" font-size="8" fill="${w}">★</text>`,heart:`<text x="1" y="8" font-size="8" fill="${w}">♥</text>`,kraft:'<path d="M1 2l3 1M7 6l2-1M3 8l1 1" stroke="#7A5C49" stroke-width=".4"/>'}[t]||'';
+ star:`<text x="1" y="8" font-size="8" fill="${w}">★</text>`,heart:`<text x="1" y="8" font-size="8" fill="${w}">♥</text>`,kraft:`<rect width="10" height="10" fill="#5b3f24" opacity=".06"/><path d="M0 1.5h10M0 4.2h10M0 7.1h10M0 9.4h10" stroke="#7A5434" stroke-width=".22" opacity=".18"/><path d="M.6 1.2l2.1.4M5.4 2.7l2.6-.3M1.8 5.4l2.9-.2M6.8 6.8l2.2.5M.4 8.3l3.1-.3M5.1 9.1l1.9.2" stroke="#5a3b20" stroke-width=".3" opacity=".32"/><path d="M2.8 3.3l1.3-.6M7.2 1.1l.9.7M4.1 7.6l1.1.5M8.1 4.4l.8-.5" stroke="#fff4de" stroke-width=".28" opacity=".42"/><circle cx="1.6" cy="3.8" r=".28" fill="#4e321a" opacity=".45"/><circle cx="6.3" cy="1.8" r=".22" fill="#4e321a" opacity=".4"/><circle cx="8.7" cy="7.9" r=".3" fill="#4e321a" opacity=".42"/><circle cx="3.9" cy="6.2" r=".2" fill="#3e2613" opacity=".48"/><circle cx="5.2" cy="8.5" r=".18" fill="#fff2d6" opacity=".5"/><circle cx="9.1" cy="3.1" r=".17" fill="#fff2d6" opacity=".48"/>`}[t]||'';
  return`<pattern id="${id}" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="scale(${k})"><rect width="10" height="10" fill="${esc(c)}"/>${s}</pattern>`}
 function shape(o){const p=o.pts,xs=p.map(a=>+a[0]),ys=p.map(a=>+a[1]),x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x||1,h=Math.max(...ys)-y||1,id='p'+uid(),d=p.map(a=>a.map(Number)).join(' ');
  const edge=o.edge?`<polygon points="${d}" fill="none" stroke="#FFFDF6" stroke-width="${w/30}" stroke-linejoin="round"/>`:'';
@@ -140,7 +140,7 @@ function paper(k){if(bg[k])return bg[k];const c=document.createElement('canvas')
  const gc={gridb:'#e3d1b7',grids:'#c9d8c3',gridk:'#c8d9e3'}[k];if(gc){r(gc,0,0,24,1);r(gc,0,0,1,24)}
  if(k==='dots')r('#cbb596',11,11,2,2);if(k==='lines')r('#d5dfe4',0,23,24,1);
  if(k==='ging'){r('#f2b8c655',0,0,12,24);r('#f2b8c655',0,0,24,12)}if(k==='stripe')r('#a9c3a244',0,0,10,24);
- for(let i=0;i<14;i++)r('#7a5c4918',Math.random()*24,Math.random()*24,k==='kraft'?3:1,1);
+ if(k==='kraft'){r('#c9a77e',0,0,24,24);for(let i=0;i<24;i+=3)r('#7a543414',0,i,24,.8);for(let i=0;i<60;i++){r(i%3?'#5a3b2024':'#fff3d930',Math.random()*24,Math.random()*24,1+Math.random()*3.2,.5+Math.random()*.4)}for(let i=0;i<28;i++)r(i%4?'#4e321a35':'#fff5e040',Math.random()*24,Math.random()*24,.7,.7)}else for(let i=0;i<14;i++)r('#7a5c4918',Math.random()*24,Math.random()*24,1,1);
  return bg[k]=`url(${c.toDataURL()})`}
 function draw(){raf||=requestAnimationFrame(()=>{raf=0;render()})}
 function render(){const y=year(),mt=S.meta||{};let h='';
