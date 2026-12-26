@@ -223,6 +223,48 @@ $('#note').onchange=e=>act((peek?'f':'u')+'/monthNotes/'+ym(),e.target.value||nu
 $('#year').onchange=e=>{sel=null;act('meta/year',Math.min(2100,Math.max(1950,+e.target.value||2027)))};
 $('#tabY').onclick=()=>{view=0;sel=null;draw()};$('#tabM').onclick=()=>{view=2;sel=pen=null;draw()};
 
+/* 색 선택 - 이비스 스타일 컬러 휠 + SV 박스 */
+const HSV={h:0,s:.5,v:.9};
+const hsv2hex=(h,s,v)=>{const f=n=>{const k=(n+h/60)%6;return Math.round(255*(v-v*s*Math.max(0,Math.min(k,4-k,1)))).toString(16).padStart(2,'0')};return'#'+f(5)+f(3)+f(1)};
+const hex2hsv=hex=>{const m=/^#?([0-9a-f]{6})$/i.exec(hex||'');if(!m)return{h:0,s:.5,v:.9};const n=parseInt(m[1],16),r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;if(d)h=mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4;return{h:h*60,s:mx?d/mx:0,v:mx}};
+const REC_K='dakku-recent-cols';
+const getRec=()=>{try{return JSON.parse(localStorage[REC_K])||[]}catch(e){return[]}};
+const saveRec=c=>{if(!/^#[0-9a-f]{6}$/i.test(c))return;const a=[c.toUpperCase(),...getRec().filter(x=>x.toUpperCase()!==c.toUpperCase())].slice(0,10);try{localStorage[REC_K]=JSON.stringify(a)}catch(e){}};
+function mountWheel(box,init,onPick){
+ let{h,s,v}=hex2hsv(init||'#F2B8C6');const SZ=196,C=SZ/2,OR=92,IR=72,SQ=96,SL=C-SQ/2;
+ box.innerHTML=`<div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 0 2px">
+  <canvas width="${SZ}" height="${SZ}" style="touch-action:none;cursor:crosshair;border-radius:12px"></canvas>
+  <div class="bar" style="justify-content:center;align-items:center">
+   <span data-pv style="display:inline-block;width:30px;height:30px;border-radius:8px;border:1.5px solid #4d3a2d44"></span>
+   <input data-hx maxlength="7" style="width:94px;text-align:center;font-family:monospace;font-size:15px">
+  </div>
+  <div class="bar" data-rec style="justify-content:center;gap:4px"></div>
+ </div>`;
+ const cv=box.querySelector('canvas'),cx=cv.getContext('2d'),pv=box.querySelector('[data-pv]'),hx=box.querySelector('[data-hx]'),rc=box.querySelector('[data-rec]');
+ const paintRec=()=>{rc.innerHTML=getRec().map(c=>`<button type="button" data-col="${c}" style="background:${c};width:24px;height:24px;padding:0;border-radius:6px" aria-label="${c}"></button>`).join('')};
+ const draw=()=>{
+  cx.clearRect(0,0,SZ,SZ);
+  for(let a=0;a<360;a++){const t=(a-.8)*Math.PI/180,t2=(a+1.2)*Math.PI/180;cx.beginPath();cx.arc(C,C,OR,t,t2);cx.arc(C,C,IR,t2,t,true);cx.closePath();cx.fillStyle=`hsl(${a},100%,50%)`;cx.fill()}
+  cx.fillStyle=`hsl(${h},100%,50%)`;cx.fillRect(SL,SL,SQ,SQ);
+  const gW=cx.createLinearGradient(SL,0,SL+SQ,0);gW.addColorStop(0,'#fff');gW.addColorStop(1,'#ffffff00');cx.fillStyle=gW;cx.fillRect(SL,SL,SQ,SQ);
+  const gB=cx.createLinearGradient(0,SL,0,SL+SQ);gB.addColorStop(0,'#00000000');gB.addColorStop(1,'#000');cx.fillStyle=gB;cx.fillRect(SL,SL,SQ,SQ);
+  const ha=h*Math.PI/180,mr=(OR+IR)/2;
+  cx.beginPath();cx.arc(C+Math.cos(ha)*mr,C+Math.sin(ha)*mr,7,0,6.2832);cx.strokeStyle='#fff';cx.lineWidth=2.5;cx.stroke();cx.strokeStyle='#4d3a2d';cx.lineWidth=1;cx.stroke();
+  const sx=SL+s*SQ,sy=SL+(1-v)*SQ;
+  cx.beginPath();cx.arc(sx,sy,6,0,6.2832);cx.strokeStyle='#fff';cx.lineWidth=2.5;cx.stroke();cx.strokeStyle='#4d3a2d';cx.lineWidth=1;cx.stroke();
+  const hex=hsv2hex(h,s,v).toUpperCase();pv.style.background=hex;if(document.activeElement!==hx)hx.value=hex;
+  return hex;
+ };
+ let drag=null;
+ const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*SZ/r.width,(e.clientY-r.top)*SZ/r.height]};
+ const upd=(x,y)=>{if(drag==='ring'){h=(Math.atan2(y-C,x-C)*180/Math.PI+360)%360}else if(drag==='sq'){s=Math.max(0,Math.min(1,(x-SL)/SQ));v=Math.max(0,Math.min(1,1-(y-SL)/SQ))}onPick(draw())};
+ cv.onpointerdown=e=>{const[x,y]=pt(e),d=Math.hypot(x-C,y-C);if(d>=IR-6&&d<=OR+6)drag='ring';else if(x>=SL-6&&x<=SL+SQ+6&&y>=SL-6&&y<=SL+SQ+6)drag='sq';else return;cv.setPointerCapture(e.pointerId);upd(x,y)};
+ cv.onpointermove=e=>{if(drag){const[x,y]=pt(e);upd(x,y)}};
+ cv.onpointerup=()=>{if(drag){saveRec(hsv2hex(h,s,v));paintRec();drag=null}};
+ hx.oninput=()=>{const val=hx.value.trim();if(/^#?[0-9a-f]{6}$/i.test(val)){const nh=hex2hsv(val);h=nh.h;s=nh.s;v=nh.v;const hex=draw();saveRec(hex);paintRec();onPick(hex)}};
+ paintRec();draw();return{set(hex){const nh=hex2hsv(hex);h=nh.h;s=nh.s;v=nh.v;draw()}};
+}
+
 function modal(h){dlg.innerHTML=h+'<div class="bar"><button data-a="close">닫기</button></div>';dlg.open||dlg.showModal()}
 const opts=(o,v)=>Object.entries(o).map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${l}</option>`).join('');
 const swatch=COL.map(c=>`<button data-col="${c}" style="background:${c};width:30px;height:30px" aria-label="${c}"></button>`).join('');
@@ -233,7 +275,7 @@ ondragover=e=>e.preventDefault();ondrop=e=>{e.preventDefault();load(e.dataTransf
 
 let cut={c:COL[1],pat:'dot',mode:'free',pts:[],H:80,edge:true,src:null};
 function cutter(){modal(`<h3>가위 작업대</h3><div class="bar">${[['free','자유 가위질'],['poly','직선 가위질']].map(([k,l])=>`<button data-mode="${k}" class="${cut.mode===k?'on':''}">${l}</button>`).join('')}<select id="punch"><option value="">모양 펀치</option>${Object.keys(SH).map(k=>`<option>${k}</option>`)}</select></div>
- <svg id="cut" viewBox="0 0 100 ${cut.H}"></svg>${cut.src?'':`<div class="bar">${swatch}<select id="pat">${opts(PAT,cut.pat)}</select><select id="c2">${opts({'#FFF8E8':'크림 무늬','#7A5C49':'코코아 무늬','#C84B4B':'체리 무늬','#3E517A':'네이비 무늬','#F6DF8F':'버터 무늬'},cut.c2||'#FFF8E8')}</select></div>`}
+ <svg id="cut" viewBox="0 0 100 ${cut.H}"></svg>${cut.src?'':`<div class="bar">${swatch}<button type="button" data-a="cwheel">🎨 팔레트</button><select id="pat">${opts(PAT,cut.pat)}</select><select id="c2">${opts({'#FFF8E8':'크림 무늬','#7A5C49':'코코아 무늬','#C84B4B':'체리 무늬','#3E517A':'네이비 무늬','#F6DF8F':'버터 무늬'},cut.c2||'#FFF8E8')}</select></div><div id="cwbox" hidden></div>`}
  <div class="bar"><label><input type="checkbox" id="edge" ${cut.edge?'checked':''}> 흰 테두리</label><button data-a="snip">직선 오리기 완료</button></div>`);
  paint();const s=$('#cut');let down=false;
  const pt=e=>{const q=new DOMPoint(e.clientX,e.clientY).matrixTransform(s.getScreenCTM().inverse());return[R(Math.max(0,Math.min(100,q.x))),R(Math.max(0,Math.min(cut.H,q.y)))]};
@@ -241,7 +283,7 @@ function cutter(){modal(`<h3>가위 작업대</h3><div class="bar">${[['free','�
  s.onpointermove=e=>{if(down){cut.pts.push(pt(e));paint()}};
  s.onpointerup=()=>{if(down){down=false;snip(cut.pts)}};
  $('#punch').onchange=e=>{const k=Math.min(1,cut.H/100);if(e.target.value)snip(SH[e.target.value].map(([x,y])=>[R(x*k+50*(1-k)),R(y*k+(cut.H-100*k)/2)]))};
- $('#edge').onchange=e=>cut.edge=e.target.checked;if($('#c2'))$('#c2').onchange=e=>{cut.c2=e.target.value;paint()};if($('#pat'))$('#pat').onchange=e=>{cut.pat=e.target.value;paint()}}
+ $('#edge').onchange=e=>cut.edge=e.target.checked;if($('#c2'))$('#c2').onchange=e=>{cut.c2=e.target.value;paint()};if($('#pat'))$('#pat').onchange=e=>{cut.pat=e.target.value;paint()};if($('#cwbox'))window._cw=mountWheel($('#cwbox'),cut.c,hex=>{cut.c=hex;paint()})}
 function paint(){$('#cut').innerHTML=(cut.src?`<image href="${cut.src}" width="100" height="${cut.H}" preserveAspectRatio="none"/>`:pattern('cp',cut.pat,cut.c,cut.c2)+`<rect width="100" height="${cut.H}" fill="url(#cp)"/>`)+`<polyline points="${cut.pts.join(' ')}" fill="none" stroke="#4d3a2d" stroke-dasharray="2 1.5" stroke-width=".8"/>`+(cut.mode==='poly'?cut.pts.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.5" fill="#C84B4B"/>`).join(''):'')}
 function snip(p){if(p.length<3){cut.pts=[];return paint()}const xs=p.map(a=>a[0]),w=Math.max(...xs)-Math.min(...xs);if(w<3){cut.pts=[];return paint()}
  dlg.close();add({t:'cut',pts:p,w:R(Math.max(5,w*.25)),c:cut.c,c2:cut.c2||'#FFF8E8',pat:cut.pat,edge:cut.edge,H:cut.H,...(cut.src?{src:cut.src}:{})});cut.pts=[]}
@@ -282,13 +324,14 @@ function edit(a){const o=obj(sel);delete o.n;if(o.lock&&a!=='lock')return;
  if(a==='dup')return add({...o,x:o.x+3,y:o.y+3});
  if(a==='edge')o.edge=!o.edge;if(a==='big')o.w=R(o.w*1.15);if(a==='small')o.w=R(o.w/1.15);if(a==='rot')o.r=(o.r||0)+15;if(a==='flip')o.f=!o.f;
  if(a==='up')o.z=Math.min(900,(o.z||1)+3);if(a==='down')o.z=Math.max(1,(o.z||1)-3);if(a==='lock')o.lock=!o.lock;
- if(a==='color'){o.c=COL[(COL.indexOf(o.c)+1)%12];if(!(COL.indexOf(o.c)%3)){const k=Object.keys(PAT);o.pat=k[(k.indexOf(o.pat)+1)%k.length]}}
+ if(a==='color'){const tp=sel;modal(`<h3>색·무늬 고르기</h3><div id="ecw"></div><div class="bar">${swatch}<select id="epat">${opts(PAT,o.pat||'solid')}</select></div>`);const ew=mountWheel($('#ecw'),o.c||'#F2B8C6',hex=>{o.c=hex;put(tp,o)});$('#epat').onchange=e=>{o.pat=e.target.value;put(tp,o)};window._ecw=(hex)=>{ew.set(hex);o.c=hex;saveRec(hex);put(tp,o)};return}
  act(sel,o)}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const{a,st,col,mode,pk,pw,pc}=b.dataset;
  if(pk||pw||pc){if(pk)pen.kind=pk;if(pw)pen.w=+pw;if(pc)pen.c=pc;return draw()}
  if(mode){cut.mode=mode;cut.pts=[];cutter()}
  else if(st){dlg.close();add(DECO[st]?{t:'deco',k:st,w:8}:{t:'cut',pts:SH[st],c:st==='클로버'?COL[5]:st==='별'?COL[0]:COL[2],pat:'solid',edge:true,w:8})}
- else if(col){if($('#cut')){cut.c=col;paint()}else if($('#tx')){const text=$('#tx').value.trim(),pat=$('#tp').value;dlg.close();add(text?{t:'label',text,c:col,w:14}:{t:'cut',pts:TAPE,c:col,pat,w:18,r:-6,op:.8})}}
+ else if(col){saveRec(col);if($('#cut')){cut.c=col;window._cw?.set(col);paint()}else if($('#ecw')&&window._ecw){window._ecw(col)}else if($('#tx')){const text=$('#tx').value.trim(),pat=$('#tp').value;dlg.close();add(text?{t:'label',text,c:col,w:14}:{t:'cut',pts:TAPE,c:col,pat,w:18,r:-6,op:.8})}}
+ else if(a==='cwheel'){const bx=$('#cwbox');if(bx){bx.hidden=!bx.hidden;if(!bx.hidden)window._cw?.set(cut.c)}}
  else if(a)A[a]?A[a]():edit(a)});
 dlg.addEventListener('change',e=>{const k=e.target.dataset.m;if(k)act((k==='monthPaper'?'u/':'meta/')+k,e.target.type==='checkbox'?e.target.checked:e.target.value)});
 
