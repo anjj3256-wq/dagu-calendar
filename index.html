@@ -273,20 +273,24 @@ function load(file,cb){if(!/^image\/(jpeg|png|webp)$/.test(file?.type))return al
  const im=new Image();im.onload=()=>{const k=Math.min(1,400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(im.src);cb(c.toDataURL('image/webp',.78),R(100*c.height/c.width))};im.src=URL.createObjectURL(file)}
 ondragover=e=>e.preventDefault();ondrop=e=>{e.preventDefault();load(e.dataTransfer.files[0],src=>add({t:'photo',src,cap:'',w:18}))};
 
-let cut={c:COL[1],pat:'dot',mode:'free',pts:[],H:80,edge:true,src:null};
-function cutter(){modal(`<h3>가위 작업대</h3><div class="bar">${[['free','자유 가위질'],['poly','직선 가위질']].map(([k,l])=>`<button data-mode="${k}" class="${cut.mode===k?'on':''}">${l}</button>`).join('')}<select id="punch"><option value="">모양 펀치</option>${Object.keys(SH).map(k=>`<option>${k}</option>`)}</select></div>
- <svg id="cut" viewBox="0 0 100 ${cut.H}"></svg>${cut.src?'':`<div class="bar">${swatch}<button type="button" data-a="cwheel">🎨 팔레트</button><select id="pat">${opts(PAT,cut.pat)}</select><select id="c2">${opts({'#FFF8E8':'크림 무늬','#7A5C49':'코코아 무늬','#C84B4B':'체리 무늬','#3E517A':'네이비 무늬','#F6DF8F':'버터 무늬'},cut.c2||'#FFF8E8')}</select></div><div id="cwbox" hidden></div>`}
- <div class="bar"><label><input type="checkbox" id="edge" ${cut.edge?'checked':''}> 흰 테두리</label><button data-a="snip">직선 오리기 완료</button></div>`);
+function pinking(pts,step=3.2,amp=1.9){const out=[];for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length],dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);if(len<0.5)continue;const nx=-dy/len,ny=dx/len,n=Math.max(2,Math.round(len/step));for(let k=0;k<n;k++){const t=k/n,px=a[0]+dx*t,py=a[1]+dy*t,off=(k%2?amp:-amp);out.push([R(Math.max(0,Math.min(100,px+nx*off))),R(Math.max(0,Math.min(cut.H,py+ny*off)))])}}return out.length>=3?out:pts}
+function stampPts(x0=10,y0=10,x1=90,y1=90,step=6,r=1.8){const o=[],add=(ax,ay,bx,by)=>{const dx=bx-ax,dy=by-ay,l=Math.hypot(dx,dy),nx=dy/l,ny=-dx/l,n=Math.max(3,Math.round(l/step));for(let k=0;k<n;k++){const t=k/n;o.push([R(ax+dx*t),R(ay+dy*t)]);const t2=(k+.5)/n;o.push([R(ax+dx*t2+nx*r),R(ay+dy*t2+ny*r)])}};add(x0,y0,x1,y0);add(x1,y0,x1,y1);add(x1,y1,x0,y1);add(x0,y1,x0,y0);return o}
+let cut={c:COL[1],pat:'dot',mode:'free',pts:[],st:[],zoom:1,zig:false,H:80,edge:true,src:null};
+function cutter(){cut.st=cut.st||[];cut.zoom=cut.zoom||1;modal(`<h3>가위 작업대</h3><div class="bar">${[['free','자유 밑그림'],['poly','직선 밑그림']].map(([k,l])=>`<button data-mode="${k}" class="${cut.mode===k?'on':''}">${l}</button>`).join('')}<select id="punch"><option value="">모양 펀치</option><option value="__stamp">우표</option>${Object.keys(SH).map(k=>`<option>${k}</option>`).join('')}</select></div>
+ <div style="overflow:auto;max-height:46vh;border:1px solid #c5a985;border-radius:10px;background:#fff8ec;-webkit-overflow-scrolling:touch"><svg id="cut" viewBox="0 0 100 ${cut.H}" style="display:block;width:${cut.zoom*100}%;touch-action:none"></svg></div>
+ <div class="bar">${[1,1.5,2].map(z=>`<button type="button" data-cz="${z}" class="${cut.zoom===z?'on':''}">${z}×</button>`).join('')}<button type="button" data-a="cundo">↩ 되돌리기</button><button type="button" data-a="cclr">지우기</button></div>
+ ${cut.src?'':`<div class="bar">${swatch}<button type="button" data-a="cwheel">🎨 팔레트</button><select id="pat">${opts(PAT,cut.pat)}</select><select id="c2">${opts({'#FFF8E8':'크림 무늬','#7A5C49':'코코아 무늬','#C84B4B':'체리 무늬','#3E517A':'네이비 무늬','#F6DF8F':'버터 무늬'},cut.c2||'#FFF8E8')}</select></div><div id="cwbox" hidden></div>`}
+ <div class="bar"><label><input type="checkbox" id="edge" ${cut.edge?'checked':''}> 흰 테두리</label><label><input type="checkbox" id="zig" ${cut.zig?'checked':''}> 핑킹가위</label><button type="button" data-a="snip" style="background:#4d3a2d;color:#FAF5EA;font-weight:700">✂️ 오리기</button></div>`);
  paint();const s=$('#cut');let down=false;
  const pt=e=>{const q=new DOMPoint(e.clientX,e.clientY).matrixTransform(s.getScreenCTM().inverse());return[R(Math.max(0,Math.min(100,q.x))),R(Math.max(0,Math.min(cut.H,q.y)))]};
- s.onpointerdown=e=>{const q=pt(e);if(cut.mode==='free'){down=true;cut.pts=[q];s.setPointerCapture(e.pointerId)}else{if(cut.pts.length>2&&Math.hypot(q[0]-cut.pts[0][0],q[1]-cut.pts[0][1])<5)return snip(cut.pts);cut.pts.push(q)}paint()};
- s.onpointermove=e=>{if(down){cut.pts.push(pt(e));paint()}};
- s.onpointerup=()=>{if(down){down=false;snip(cut.pts)}};
- $('#punch').onchange=e=>{const k=Math.min(1,cut.H/100);if(e.target.value)snip(SH[e.target.value].map(([x,y])=>[R(x*k+50*(1-k)),R(y*k+(cut.H-100*k)/2)]))};
- $('#edge').onchange=e=>cut.edge=e.target.checked;if($('#c2'))$('#c2').onchange=e=>{cut.c2=e.target.value;paint()};if($('#pat'))$('#pat').onchange=e=>{cut.pat=e.target.value;paint()};if($('#cwbox'))window._cw=mountWheel($('#cwbox'),cut.c,hex=>{cut.c=hex;paint()})}
-function paint(){$('#cut').innerHTML=(cut.src?`<image href="${cut.src}" width="100" height="${cut.H}" preserveAspectRatio="none"/>`:pattern('cp',cut.pat,cut.c,cut.c2)+`<rect width="100" height="${cut.H}" fill="url(#cp)"/>`)+`<polyline points="${cut.pts.join(' ')}" fill="none" stroke="#4d3a2d" stroke-dasharray="2 1.5" stroke-width=".8"/>`+(cut.mode==='poly'?cut.pts.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.5" fill="#C84B4B"/>`).join(''):'')}
-function snip(p){if(p.length<3){cut.pts=[];return paint()}const xs=p.map(a=>a[0]),w=Math.max(...xs)-Math.min(...xs);if(w<3){cut.pts=[];return paint()}
- dlg.close();add({t:'cut',pts:p,w:R(Math.max(5,w*.25)),c:cut.c,c2:cut.c2||'#FFF8E8',pat:cut.pat,edge:cut.edge,H:cut.H,...(cut.src?{src:cut.src}:{})});cut.pts=[]}
+ s.onpointerdown=e=>{const q=pt(e);cut.st.push(cut.pts.length);if(cut.mode==='free'){down=true;cut.pts.push(q);s.setPointerCapture(e.pointerId)}else{cut.pts.push(q)}paint()};
+ s.onpointermove=e=>{if(down){const q=pt(e),l=cut.pts[cut.pts.length-1];if(!l||Math.hypot(q[0]-l[0],q[1]-l[1])>=0.8){cut.pts.push(q);paint()}}};
+ s.onpointerup=()=>{down=false};s.onpointercancel=()=>{down=false};
+ $('#punch').onchange=e=>{const v=e.target.value;if(!v)return;if(v==='__stamp')return snip(stampPts(12,10,88,cut.H-10,6.5,2.2),true);const k=Math.min(1,cut.H/100);snip(SH[v].map(([x,y])=>[R(x*k+50*(1-k)),R(y*k+(cut.H-100*k)/2)]))};
+ $('#edge').onchange=e=>cut.edge=e.target.checked;$('#zig').onchange=e=>{cut.zig=e.target.checked;paint()};if($('#c2'))$('#c2').onchange=e=>{cut.c2=e.target.value;paint()};if($('#pat'))$('#pat').onchange=e=>{cut.pat=e.target.value;paint()};if($('#cwbox'))window._cw=mountWheel($('#cwbox'),cut.c,hex=>{cut.c=hex;paint()})}
+function paint(){const p=cut.pts,dp=cut.zig&&p.length>2?pinking(p):p,first=p[0];$('#cut').innerHTML=(cut.src?`<image href="${cut.src}" width="100" height="${cut.H}" preserveAspectRatio="none"/>`:pattern('cp',cut.pat,cut.c,cut.c2)+`<rect width="100" height="${cut.H}" fill="url(#cp)"/>`)+(dp.length>2?`<polygon points="${dp.join(' ')}" fill="#ffffff33" stroke="#4d3a2d" stroke-dasharray="2 1.5" stroke-width=".9"/>`:`<polyline points="${dp.join(' ')}" fill="none" stroke="#4d3a2d" stroke-dasharray="2 1.5" stroke-width=".9"/>`)+(first?`<circle cx="${first[0]}" cy="${first[1]}" r="1.8" fill="#C84B4B" stroke="#fff" stroke-width=".5"/>`:'')+(cut.mode==='poly'?p.slice(1).map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.3" fill="#C84B4B"/>`).join(''):'')}
+function snip(p,raw){if(p.length<3){cut.pts=[];cut.st=[];return paint()}const fp=cut.zig&&!raw?pinking(p):p,xs=fp.map(a=>a[0]),w=Math.max(...xs)-Math.min(...xs);if(w<3){cut.pts=[];cut.st=[];return paint()}
+ dlg.close();add({t:'cut',pts:fp,w:R(Math.max(5,w*.25)),c:cut.c,c2:cut.c2||'#FFF8E8',pat:cut.pat,edge:cut.edge,H:cut.H,...(cut.src?{src:cut.src}:{})});cut.pts=[];cut.st=[]}
 
 function cell(d){const k=(peek?'f':'u')+'/monthCells/'+ym()+'-'+d,c={...get(k)};const save=f=>act(k+'/'+f,c[f]||null);
  modal(`<h3>${month+1}월 ${d}일</h3><p><button id="cp">사진 채우기</button> <button id="cx">사진 빼기</button> <label><input type="checkbox" id="cf" ${c.filmFilter?'checked':''}> 필름 필터</label></p>
@@ -326,11 +330,14 @@ function edit(a){const o=obj(sel);delete o.n;if(o.lock&&a!=='lock')return;
  if(a==='up')o.z=Math.min(900,(o.z||1)+3);if(a==='down')o.z=Math.max(1,(o.z||1)-3);if(a==='lock')o.lock=!o.lock;
  if(a==='color'){const tp=sel;modal(`<h3>색·무늬 고르기</h3><div id="ecw"></div><div class="bar">${swatch}<select id="epat">${opts(PAT,o.pat||'solid')}</select></div>`);const ew=mountWheel($('#ecw'),o.c||'#F2B8C6',hex=>{o.c=hex;put(tp,o)});$('#epat').onchange=e=>{o.pat=e.target.value;put(tp,o)};window._ecw=(hex)=>{ew.set(hex);o.c=hex;saveRec(hex);put(tp,o)};return}
  act(sel,o)}
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const{a,st,col,mode,pk,pw,pc}=b.dataset;
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const{a,st,col,mode,pk,pw,pc,cz}=b.dataset;
  if(pk||pw||pc){if(pk)pen.kind=pk;if(pw)pen.w=+pw;if(pc)pen.c=pc;return draw()}
- if(mode){cut.mode=mode;cut.pts=[];cutter()}
+ if(cz){cut.zoom=+cz;return cutter()}
+ if(mode){cut.mode=mode;cut.pts=[];cut.st=[];cutter()}
  else if(st){dlg.close();add(DECO[st]?{t:'deco',k:st,w:8}:{t:'cut',pts:SH[st],c:st==='클로버'?COL[5]:st==='별'?COL[0]:COL[2],pat:'solid',edge:true,w:8})}
  else if(col){saveRec(col);if($('#cut')){cut.c=col;window._cw?.set(col);paint()}else if($('#ecw')&&window._ecw){window._ecw(col)}else if($('#tx')){const text=$('#tx').value.trim(),pat=$('#tp').value;dlg.close();add(text?{t:'label',text,c:col,w:14}:{t:'cut',pts:TAPE,c:col,pat,w:18,r:-6,op:.8})}}
+ else if(a==='cundo'){const i=cut.st.pop();if(i!=null)cut.pts=cut.pts.slice(0,i);paint()}
+ else if(a==='cclr'){cut.pts=[];cut.st=[];paint()}
  else if(a==='cwheel'){const bx=$('#cwbox');if(bx){bx.hidden=!bx.hidden;if(!bx.hidden)window._cw?.set(cut.c)}}
  else if(a)A[a]?A[a]():edit(a)});
 dlg.addEventListener('change',e=>{const k=e.target.dataset.m;if(k)act((k==='monthPaper'?'u/':'meta/')+k,e.target.type==='checkbox'?e.target.checked:e.target.value)});
