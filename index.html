@@ -123,7 +123,7 @@ const DECO={속눈썹눈:eye(x=>ball(x,21)+`<circle cx="${x}" cy="55" r="10" fil
 /* 화면 */
 function inner(o){if(o.t==='photo')return`<div class="pola"><img src="${esc(o.src)}">${esc(o.cap)||'&nbsp;'}</div>`;
  if(o.t==='label')return`<div class="label" style="background:${esc(o.c)};color:${o.c==='#4d3a2d'?'#FAF5EA':'#4d3a2d'}">${esc(o.text)}</div>`;
- if(o.t==='img')return`<img src="${esc(o.edge?o.src:o.plain)}" style="display:block;width:100%">`;
+ if(o.t==='img'){const ew=o.edge?Math.max(1,Math.round(3*(+o.ew||1))):0,fl=o.edge&&o.src===o.plain?`filter:drop-shadow(${ew}px 0 0 #fff) drop-shadow(-${ew}px 0 0 #fff) drop-shadow(0 ${ew}px 0 #fff) drop-shadow(0 -${ew}px 0 #fff) drop-shadow(${Math.round(ew*.7)}px ${Math.round(ew*.7)}px 0 #fff) drop-shadow(-${Math.round(ew*.7)}px -${Math.round(ew*.7)}px 0 #fff) drop-shadow(${Math.round(ew*.7)}px -${Math.round(ew*.7)}px 0 #fff) drop-shadow(-${Math.round(ew*.7)}px ${Math.round(ew*.7)}px 0 #fff);`:'';return`<img src="${esc(o.edge?o.src:o.plain)}" style="display:block;width:100%;${fl}">`;}
  if(o.t==='deco')return`<svg viewBox="0 0 100 100">${DECO[o.k]||''}</svg>`;
  if(o.t==='digit'){const id='d'+uid();return`<svg viewBox="0 0 70 100">${pattern(id,o.pat,o.c)}<text x="35" y="87" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="600" font-size="112" fill="url(#${id})">${o.n}</text></svg>`}
  return shape(o)}
@@ -326,7 +326,8 @@ const A={close:()=>dlg.close(),pen:()=>{pen=pen?null:{kind:'wax',c:'#4d3a2d',w:1
  cut:()=>{cut.src=null;cut.H=80;cut.pts=[];cutter()},snip:()=>snip(cut.pts),
  sticker:()=>modal(`<h3>스티커</h3><div class="bar">${[...Object.keys(DECO),'별','하트','클로버','튤립','나비'].map(k=>`<button data-st="${k}">${k}</button>`).join('')}</div>`),
  tape:()=>modal(`<h3>마스킹테이프와 라벨</h3><input id="tx" maxlength="30" placeholder="글을 쓰면 라벨이 돼요" style="width:100%"><p>색을 누르면 붙어요. 무늬 <select id="tp">${opts(PAT,'ging')}</select></p><div class="bar">${swatch}<button data-col="#4d3a2d">검정 라벨</button><button data-col="transparent">글만</button></div>`),
- photo:()=>modal('<h3>사진</h3><div class="bar"><button data-a="pola">폴라로이드</button><button data-a="pcut">오려 붙이기</button><button data-a="nukibtn">누끼 따기</button></div>'),
+ photo:()=>modal('<h3>사진</h3><div class="bar"><button data-a="rawimg">그대로 올리기</button><button data-a="pola">폴라로이드</button><button data-a="pcut">오려 붙이기</button><button data-a="nukibtn">누끼 따기</button></div>'),
+ rawimg:()=>{dlg.close();pick(src=>add({t:'img',src,plain:src,edge:false,w:18}))},
  pola:()=>{const cap=prompt('한 줄 캡션','')||'';dlg.close();pick(src=>add({t:'photo',src,cap,w:18}))},
  pcut:()=>pick((src,H)=>{cut.src=src;cut.H=H;cut.pts=[];cutter()}),
  paperm:()=>{if(view&&peek)return alert('친구 다꾸장의 용지는 주인만 바꿀 수 있어요.');const m=S.meta||{},k=view?'monthPaper':'paper';modal(`<h3>용지와 날짜</h3><p><label><input type="checkbox" data-m="showTitle" ${m.showTitle?'checked':''}> 연도 숫자 올리기</label> <label><input type="checkbox" data-m="showDates" ${m.showDates?'checked':''}> 1~12월 날짜 올리기</label></p><p>용지 <select data-m="${k}">${opts(PAPER,(view?S.u.monthPaper:m.paper)||'ivory')}</select></p><p>날짜 <select data-m="dateStyle">${opts({sticker:'크림 스티커',hand:'손글씨 펜'},m.dateStyle||'sticker')}</select> <label><input type="checkbox" data-m="datesFront" ${m.datesFront?'checked':''}> 날짜·연도 앞으로(스티커 위)</label></p><p><label><input type="checkbox" data-m="showWeekend" ${m.showWeekend!==false?'checked':''}> 주말 색</label> <label><input type="checkbox" data-m="sundayFirst" ${m.sundayFirst!==false?'checked':''}> 포스터 일요일 시작</label></p><button data-a="arrange">다시 정렬</button>`)},
