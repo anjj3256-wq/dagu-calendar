@@ -147,7 +147,7 @@ function render(){const y=year(),mt=S.meta||{};let h='';
  if(document.activeElement!==$('#year'))$('#year').value=y;
  $('#tabY').className=view?'':'on';$('#tabM').className=view?'on':'';$('#note').hidden=view!==1;
  board.style.backgroundImage=paper(view?(peek?S.f:S.u).monthPaper||'ivory':mt.paper||'ivory');
- if(!view){for(let i=0;i<4;i++){const p='meta/titleDigits/d'+i;h+=el(p,obj(p))}for(let m=0;m<12;m++)h+=cal(m)}
+ if(!view){if(mt.showTitle)for(let i=0;i<4;i++){const p='meta/titleDigits/d'+i;h+=el(p,obj(p))}if(mt.showDates)for(let m=0;m<12;m++)h+=cal(m)}
  else if(peek&&!['view','edit'].includes(S.f.perm))h='<div class="t" style="left:0;right:0;top:45%;font-size:3cqw">아직 열려 있지 않은 다이어리예요</div>';
  else if(view===2){const D=peek?S.f:S.u;for(let m=0;m<12;m++){const n=new Date(y,m+1,0).getDate(),off=new Date(y,m,1).getDay();let g='<span style="background:none"></span>'.repeat(off);
    for(let d=1;d<=n;d++){const c=D.monthCells?.[`${y}-${m+1}-${d}`];g+=`<span style="${c?.photo?`background-image:url(&quot;${esc(c.photo)}&quot;)`:c?.highlight?`background:${esc(c.highlight)}`:c?.memo||c?.stamp?'background:#D5BFA0':''}"></span>`}
@@ -267,7 +267,7 @@ const A={close:()=>dlg.close(),pen:()=>{pen=pen?null:{kind:'wax',c:'#4d3a2d',w:1
  photo:()=>modal('<h3>사진</h3><div class="bar"><button data-a="pola">폴라로이드</button><button data-a="pcut">오려 붙이기</button><button data-a="nukibtn">누끼 따기</button></div>'),
  pola:()=>{const cap=prompt('한 줄 캡션','')||'';dlg.close();pick(src=>add({t:'photo',src,cap,w:18}))},
  pcut:()=>pick((src,H)=>{cut.src=src;cut.H=H;cut.pts=[];cutter()}),
- paperm:()=>{if(view&&peek)return alert('친구 다꾸장의 용지는 주인만 바꿀 수 있어요.');const m=S.meta||{},k=view?'monthPaper':'paper';modal(`<h3>용지와 날짜</h3><p>용지 <select data-m="${k}">${opts(PAPER,(view?S.u.monthPaper:m.paper)||'ivory')}</select></p><p>날짜 <select data-m="dateStyle">${opts({sticker:'크림 스티커',hand:'손글씨 펜'},m.dateStyle||'sticker')}</select></p><p><label><input type="checkbox" data-m="showWeekend" ${m.showWeekend!==false?'checked':''}> 주말 색</label> <label><input type="checkbox" data-m="sundayFirst" ${m.sundayFirst!==false?'checked':''}> 포스터 일요일 시작</label></p><button data-a="arrange">다시 정렬</button>`)},
+ paperm:()=>{if(view&&peek)return alert('친구 다꾸장의 용지는 주인만 바꿀 수 있어요.');const m=S.meta||{},k=view?'monthPaper':'paper';modal(`<h3>용지와 날짜</h3><p><label><input type="checkbox" data-m="showTitle" ${m.showTitle?'checked':''}> 연도 숫자 올리기</label> <label><input type="checkbox" data-m="showDates" ${m.showDates?'checked':''}> 1~12월 날짜 올리기</label></p><p>용지 <select data-m="${k}">${opts(PAPER,(view?S.u.monthPaper:m.paper)||'ivory')}</select></p><p>날짜 <select data-m="dateStyle">${opts({sticker:'크림 스티커',hand:'손글씨 펜'},m.dateStyle||'sticker')}</select></p><p><label><input type="checkbox" data-m="showWeekend" ${m.showWeekend!==false?'checked':''}> 주말 색</label> <label><input type="checkbox" data-m="sundayFirst" ${m.sundayFirst!==false?'checked':''}> 포스터 일요일 시작</label></p><button data-a="arrange">다시 정렬</button>`)},
  arrange:()=>{for(let i=1;i<=12;i++)put('months/'+i,null);dlg.close()},
  undo:()=>{const h=hist.pop();if(h){redo.push(h);sel=null;put(h[0],h[1])}},redo:()=>{const h=redo.pop();if(h){hist.push(h);put(h[0],h[2])}},
  zin:()=>board.style.setProperty('--z',zoom=Math.min(3,zoom+.25))||size(),zout:()=>{zoom=Math.max(1,zoom-.25);size()},
@@ -334,10 +334,11 @@ async function signed(u,demo){if(entered)return;entered=true;gate('불러오는 
  room?join(room):lobby()}
 function lobby(msg=''){gate(`<h2>어느 방으로 갈까요?</h2>${root?'':'<p>데모 모드예요. 이 기기에만 저장돼요.</p>'}
  <input id="nm" maxlength="10" value="${esc(me.name)}" placeholder="닉네임"><select id="cc">${opts({'#F2B8C6':'분홍 커서','#A9C3A2':'세이지 커서','#C2B2D6':'라벤더 커서','#F4B89B':'살구 커서'},me.color)}</select>
- <div class="bar">${Object.keys(S.u.rooms||{}).map(c=>`<button data-go="${esc(c)}">방 ${esc(c)}</button>`).join('')||'아직 방이 없어요.'}</div>
+ <div class="bar">${Object.keys(S.u.rooms||{}).map(c=>`<span><button data-go="${esc(c)}">방 ${esc(c)}</button><button data-del="${esc(c)}" title="방 삭제">×</button></span>`).join('')||'아직 방이 없어요.'}</div>
  <button id="mk">새 방 만들기</button><div><input id="cd" maxlength="6" placeholder="초대코드 6자리" style="width:60%"> <button id="in">입장</button></div><p role="alert">${esc(msg)}</p><button id="out">로그아웃</button>`);
  const prof=()=>{me.name=$('#nm').value.trim()||'친구';me.color=$('#cc').value;put('u/profile',{name:me.name,color:me.color})};
  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{prof();join(b.dataset.go)});
+ document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const c=b.dataset.del;if(!confirm(`방 ${c}를 삭제할까요?`))return;put('u/rooms/'+c,null);try{localStorage.removeItem('dakku-room-'+c);if(root){const info=await once(`rooms/${c}/info`);if(!info||info.owner===me.uid)await root.child('rooms/'+c).remove()}}catch(e){}lobby()});
  $('#mk').onclick=()=>{prof();const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';join([...crypto.getRandomValues(new Uint8Array(6))].map(n=>A[n%A.length]).join(''),true)};
  $('#in').onclick=()=>{prof();join($('#cd').value.trim().toUpperCase())};
  $('#out').onclick=async()=>{localStorage.removeItem('dakku-demo');await auth?.signOut();location.href=location.pathname}}
