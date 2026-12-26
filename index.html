@@ -338,7 +338,7 @@ function lobby(msg=''){gate(`<h2>어느 방으로 갈까요?</h2>${root?'':'<p>�
  <button id="mk">새 방 만들기</button><div><input id="cd" maxlength="6" placeholder="초대코드 6자리" style="width:60%"> <button id="in">입장</button></div><p role="alert">${esc(msg)}</p><button id="out">로그아웃</button>`);
  const prof=()=>{me.name=$('#nm').value.trim()||'친구';me.color=$('#cc').value;put('u/profile',{name:me.name,color:me.color})};
  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{prof();join(b.dataset.go)});
- document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const c=b.dataset.del;if(!confirm(`방 ${c}를 삭제할까요?`))return;put('u/rooms/'+c,null);try{localStorage.removeItem('dakku-room-'+c);if(root){const info=await once(`rooms/${c}/info`);if(!info||info.owner===me.uid)await root.child('rooms/'+c).remove()}}catch(e){}lobby()});
+ document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const c=b.dataset.del;if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='삭제?';b.style.color='#c33';return}b.disabled=true;try{if(S.u.rooms)delete S.u.rooms[c];localStorage.removeItem('dakku-room-'+c);localStorage[LU()]=JSON.stringify(S.u);if(root){await root.child('users/'+me.uid+'/rooms/'+c).remove();const info=await once(`rooms/${c}/info`);if(!info||info.owner===me.uid)await root.child('rooms/'+c).remove()}}catch(e){return lobby('삭제에 실패했어요: '+(e.message||''))}lobby('방 '+c+' 삭제됨')});
  $('#mk').onclick=()=>{prof();const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';join([...crypto.getRandomValues(new Uint8Array(6))].map(n=>A[n%A.length]).join(''),true)};
  $('#in').onclick=()=>{prof();join($('#cd').value.trim().toUpperCase())};
  $('#out').onclick=async()=>{localStorage.removeItem('dakku-demo');await auth?.signOut();location.href=location.pathname}}
