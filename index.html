@@ -76,7 +76,7 @@ function put(p,v){const fr=p.startsWith('f/');if(fr&&(S.f.perm!=='edit'||p.start
  const ref=fr?root?.child('users/'+peek+'/'+p.slice(2)):p.startsWith('u/')?root?.child('users/'+me.uid+'/'+p.slice(2)):db?.child(p);
  ref?.set(v).catch(()=>alert('저장에 실패했어요. Firebase 규칙을 확인해 주세요.'));draw()}
 function act(p,v){hist.push([p,structuredClone(get(p)??null),v]);redo=[];put(p,v)}
-const year=()=>S.meta?.year||2027,ym=()=>year()+'-'+(month+1);
+const year=()=>S.meta?.year||2027,ym=()=>year()+'-'+(month+1),posterBase=()=>year()===2027?'items':'itemsByYear/'+year();
 
 /* 색종이 조각 */
 const R=n=>Math.round(n*10)/10;
@@ -158,7 +158,7 @@ function render(){const y=year(),mt=S.meta||{};let h='';
   for(let i=0;i<Math.ceil((first+n)/7)*7;i++){const d=i-first+1,ok=d>0&&d<=n,c=ok&&(peek?S.f:S.u).monthCells?.[ym()+'-'+d]||{};
    h+=`<div class="cell" ${ok?`data-d="${d}"`:''} style="left:${left(i%7)}%;width:11.6%;top:${8+(i/7|0)*14}%;height:13%;${c.highlight?'background:'+esc(c.highlight):''}">${c.photo?`<img src="${esc(c.photo)}" style="${c.filmFilter?'filter:sepia(.3)':''}">`:''}${ok?`<i>${d}</i>`+(c.stamp?`<u>${esc(c.stamp)}</u>`:''):''}${c.memo?`<em>${esc(c.memo)}</em>`:c.caption?`<em>${esc(c.caption)}</em>`:''}</div>`}
   if(document.activeElement!==$('#note'))$('#note').value=(peek?S.f:S.u).monthNotes?.[ym()]||''}
- const base=view===2?'none':view?(peek?'f':'u')+'/monthItems/'+ym():'items';let ink='';for(const[k,o]of Object.entries(get(base)||{}))o.t==='pen'?ink+=line(o):h+=el(base+'/'+k,o);
+ const base=view===2?'none':view?(peek?'f':'u')+'/monthItems/'+ym():posterBase();let ink='';for(const[k,o]of Object.entries(get(base)||{}))o.t==='pen'?ink+=line(o):h+=el(base+'/'+k,o);
  h+=`<svg class="ink" viewBox="0 0 100 75"><filter id="wax" filterUnits="userSpaceOnUse" x="0" y="0" width="100" height="75"><feTurbulence baseFrequency="1.8" numOctaves="2"/><feDisplacementMap in="SourceGraphic" scale=".9"/></filter>${ink}</svg>`;
  board.classList.toggle('drawing',!!pen);
  $('#c').innerHTML=h;
@@ -176,7 +176,7 @@ function line(o){const d=o.pts.map(([x,y])=>+x+','+R(y*.75)).join(' ');return`<p
 function penbar(){const b=(k,v,l,on,st='')=>`<button data-${k}="${v}" class="${on?'on':''}" style="${st}" aria-label="${l||v}">${l}</button>`;
  return[['wax','색연필'],['marker','마커'],['hi','형광펜'],['erase','지우개']].map(([v,l])=>b('pk',v,l,pen.kind===v)).join('')+[[.6,'가늘게'],[1,'보통'],[2,'굵게']].map(([v,l])=>b('pw',v,l,pen.w===v)).join('')+['#4d3a2d',...COL.slice(0,12)].map(c=>b('pc',c,pen.c===c?'✓':'',0,`background:${c};color:#fff;width:32px;height:32px`)).join('')+'<button data-a="pen">끝내기</button>'}
 function near(q,a,b){const dx=b[0]-a[0],dy=(b[1]-a[1])*.75,px=q[0]-a[0],py=(q[1]-a[1])*.75,t=Math.max(0,Math.min(1,(px*dx+py*dy)/(dx*dx+dy*dy||1)));return Math.hypot(px-t*dx,py-t*dy)}
-function stroke(e){e.preventDefault();const r=board.getBoundingClientRect(),base=view?(peek?'f':'u')+'/monthItems/'+ym():'items',at=v=>[R((v.clientX-r.left)/r.width*100),R((v.clientY-r.top)/r.height*100)];
+function stroke(e){e.preventDefault();const r=board.getBoundingClientRect(),base=view?(peek?'f':'u')+'/monthItems/'+ym():posterBase(),at=v=>[R((v.clientX-r.left)/r.width*100),R((v.clientY-r.top)/r.height*100)];
  const o={t:'pen',kind:pen.kind,c:pen.c,sw:R(pen.w*(pen.kind==='hi'?2.5:pen.kind==='marker'?.8:.6)),pts:[at(e)]};
  const erase=q=>{for(const[k,s]of Object.entries(get(base)||{}))if(s.t==='pen'&&s.pts.some((a,i)=>near(q,a,s.pts[i+1]||a)<s.sw/2+1))act(base+'/'+k,null)};
  if(o.kind==='erase')erase(o.pts[0]);
@@ -201,7 +201,7 @@ async function nuki(src,H){modal('<h3>누끼 따는 중</h3><p id="np">처음에
  finally{clearTimeout(timer)}}
 
 /* 조작 */
-function add(o){if(ro())return alert('구경만 할 수 있는 먼슬리예요.');const p=(view?(peek?'f':'u')+'/monthItems/'+ym():'items')+'/'+uid();sel=p;act(p,{x:50,y:50,w:16,r:0,z:10,...o})}
+function add(o){if(ro())return alert('구경만 할 수 있는 먼슬리예요.');const p=(view?(peek?'f':'u')+'/monthItems/'+ym():posterBase())+'/'+uid();sel=p;act(p,{x:50,y:50,w:16,r:0,z:10,...o})}
 function open(m){if(!view)setPeek(null);month=m;view=1;sel=pen=null;draw()}
 let last=0,cl=0;
 function presence(e){if(!db||Date.now()-last<60&&e)return;last=Date.now();const r=board.getBoundingClientRect();
@@ -274,7 +274,7 @@ const A={close:()=>dlg.close(),pen:()=>{pen=pen?null:{kind:'wax',c:'#4d3a2d',w:1
  print:()=>{sel=null;render();print()},
  png:()=>view?png():modal('<h3>PNG 저장</h3><div class="bar"><button data-a="a4">A4 가로</button><button data-a="phone">폰 배경 9:16</button></div>'),a4:()=>png('a4'),phone:()=>png('phone'),
  reset:()=>modal('<h3>이 방을 모두 지울까요?</h3><p>공유 포스터가 친구들 화면에서도 지워지고 (각자의 먼슬리는 남아요) 되돌릴 수 없어요.</p><button data-a="wipe">모두 지우기</button>'),
- wipe:()=>{for(const k of ['meta','months','items'])put(k,null);hist=[];redo=[];sel=null;dlg.close();seed()},
+ wipe:()=>{for(const k of [posterBase()])put(k,null);hist=[];redo=[];sel=null;dlg.close();seed()},
  open:()=>open(sel.split('/')[1]-1)};
 function size(){board.style.width=zoom*100+'%';board.style.margin=zoom>1?'0':'auto'}
 function edit(a){const o=obj(sel);delete o.n;if(o.lock&&a!=='lock')return;
@@ -350,7 +350,7 @@ async function join(code,create){const bad=m=>{room='';history.replaceState(0,''
  }catch(e){return bad('방에 연결하지 못했어요. 연결과 Firebase 규칙을 확인해 주세요.')}
  room=code;history.replaceState(0,'','?code='+code);enter()}
 async function enter(){Object.assign(S,read(LS()));
- if(root){const ref=root.child('rooms/'+room),keys=['meta','months','items'];
+ if(root){const ref=root.child('rooms/'+room),keys=['meta','months','items','itemsByYear'];
   try{for(const k of keys)S[k]=await once(`rooms/${room}/${k}`)||{};db=ref;
    for(const k of [...keys,'members','presence'])listen(`rooms/${room}/${k}`,v=>{S[k]=v||{};k==='presence'?cursors():draw()});
    listen('users/'+me.uid,v=>{S.u=v||{};draw()});
