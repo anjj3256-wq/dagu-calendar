@@ -133,7 +133,7 @@ function cal(m){const y=year(),mt=S.meta||{},sf=mt.sundayFirst!==false,off=(new 
  [...(sf?'일월화수목금토':'월화수목금토일')].forEach((d,i)=>h+=`<span class="${we(i)}">${d}</span>`);
  h+='<span></span>'.repeat(off);
  for(let d=1,n=new Date(y,m+1,0).getDate();d<=n;d++){const c=S.u.monthCells?.[`${y}-${m+1}-${d}`];h+=`<span data-n class="${we((off+d-1)%7)} ${c?.photo||c?.memo||c?.stamp?'dot':''}">${d}</span>`}
- return el('months/'+(m+1),o,h+'</div></div>')}
+ if(mt.datesFront)o.z=950;return el('months/'+(m+1),o,h+'</div></div>')}
 const bg={};
 function paper(k){if(bg[k])return bg[k];const c=document.createElement('canvas');c.width=c.height=24;const g=c.getContext('2d'),r=(col,...a)=>{g.fillStyle=col;g.fillRect(...a)};
  r({butter:'#F6EBD4',kraft:'#E2CCB0'}[k]||'#FAF5EA',0,0,24,24);
@@ -147,7 +147,7 @@ function render(){const y=year(),mt=S.meta||{};let h='';
  if(document.activeElement!==$('#year'))$('#year').value=y;
  $('#tabY').className=view?'':'on';$('#tabM').className=view?'on':'';$('#note').hidden=view!==1;
  board.style.backgroundImage=paper(view?(peek?S.f:S.u).monthPaper||'ivory':mt.paper||'ivory');
- if(!view){if(mt.showTitle)for(let i=0;i<4;i++){const p='meta/titleDigits/d'+i;h+=el(p,obj(p))}if(mt.showDates)for(let m=0;m<12;m++)h+=cal(m)}
+ if(!view){const dz=mt.datesFront?950:null;if(mt.showTitle)for(let i=0;i<4;i++){const p='meta/titleDigits/d'+i,o=obj(p);if(dz)o.z=dz;h+=el(p,o)}if(mt.showDates)for(let m=0;m<12;m++)h+=cal(m)}
  else if(peek&&!['view','edit'].includes(S.f.perm))h='<div class="t" style="left:0;right:0;top:45%;font-size:3cqw">아직 열려 있지 않은 다이어리예요</div>';
  else if(view===2){const D=peek?S.f:S.u;for(let m=0;m<12;m++){const n=new Date(y,m+1,0).getDate(),off=new Date(y,m,1).getDay();let g='<span style="background:none"></span>'.repeat(off);
    for(let d=1;d<=n;d++){const c=D.monthCells?.[`${y}-${m+1}-${d}`];g+=`<span style="${c?.photo?`background-image:url(&quot;${esc(c.photo)}&quot;)`:c?.highlight?`background:${esc(c.highlight)}`:c?.memo||c?.stamp?'background:#D5BFA0':''}"></span>`}
@@ -313,7 +313,7 @@ const A={close:()=>dlg.close(),pen:()=>{pen=pen?null:{kind:'wax',c:'#4d3a2d',w:1
  photo:()=>modal('<h3>사진</h3><div class="bar"><button data-a="pola">폴라로이드</button><button data-a="pcut">오려 붙이기</button><button data-a="nukibtn">누끼 따기</button></div>'),
  pola:()=>{const cap=prompt('한 줄 캡션','')||'';dlg.close();pick(src=>add({t:'photo',src,cap,w:18}))},
  pcut:()=>pick((src,H)=>{cut.src=src;cut.H=H;cut.pts=[];cutter()}),
- paperm:()=>{if(view&&peek)return alert('친구 다꾸장의 용지는 주인만 바꿀 수 있어요.');const m=S.meta||{},k=view?'monthPaper':'paper';modal(`<h3>용지와 날짜</h3><p><label><input type="checkbox" data-m="showTitle" ${m.showTitle?'checked':''}> 연도 숫자 올리기</label> <label><input type="checkbox" data-m="showDates" ${m.showDates?'checked':''}> 1~12월 날짜 올리기</label></p><p>용지 <select data-m="${k}">${opts(PAPER,(view?S.u.monthPaper:m.paper)||'ivory')}</select></p><p>날짜 <select data-m="dateStyle">${opts({sticker:'크림 스티커',hand:'손글씨 펜'},m.dateStyle||'sticker')}</select></p><p><label><input type="checkbox" data-m="showWeekend" ${m.showWeekend!==false?'checked':''}> 주말 색</label> <label><input type="checkbox" data-m="sundayFirst" ${m.sundayFirst!==false?'checked':''}> 포스터 일요일 시작</label></p><button data-a="arrange">다시 정렬</button>`)},
+ paperm:()=>{if(view&&peek)return alert('친구 다꾸장의 용지는 주인만 바꿀 수 있어요.');const m=S.meta||{},k=view?'monthPaper':'paper';modal(`<h3>용지와 날짜</h3><p><label><input type="checkbox" data-m="showTitle" ${m.showTitle?'checked':''}> 연도 숫자 올리기</label> <label><input type="checkbox" data-m="showDates" ${m.showDates?'checked':''}> 1~12월 날짜 올리기</label></p><p>용지 <select data-m="${k}">${opts(PAPER,(view?S.u.monthPaper:m.paper)||'ivory')}</select></p><p>날짜 <select data-m="dateStyle">${opts({sticker:'크림 스티커',hand:'손글씨 펜'},m.dateStyle||'sticker')}</select> <label><input type="checkbox" data-m="datesFront" ${m.datesFront?'checked':''}> 날짜·연도 앞으로(스티커 위)</label></p><p><label><input type="checkbox" data-m="showWeekend" ${m.showWeekend!==false?'checked':''}> 주말 색</label> <label><input type="checkbox" data-m="sundayFirst" ${m.sundayFirst!==false?'checked':''}> 포스터 일요일 시작</label></p><button data-a="arrange">다시 정렬</button>`)},
  arrange:()=>{for(let i=1;i<=12;i++)put('months/'+i,null);dlg.close()},
  undo:()=>{const h=hist.pop();if(h){redo.push(h);sel=null;put(h[0],h[1])}},redo:()=>{const h=redo.pop();if(h){hist.push(h);put(h[0],h[2])}},
  zin:()=>board.style.setProperty('--z',zoom=Math.min(3,zoom+.25))||size(),zout:()=>{zoom=Math.max(1,zoom-.25);size()},
