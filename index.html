@@ -99,11 +99,12 @@ function pattern(id,t,c,c2,sc){const w=esc(c2||'#FFF8E8'),k=Math.max(.2,Math.min
  return`<pattern id="${id}" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="scale(${k})"><rect width="10" height="10" fill="${esc(c)}"/>${s}</pattern>`}
 function polyPath(pts){return pts.length?'M'+pts.map(a=>Number(a[0])+','+Number(a[1])).join('L')+'Z':''}
 function shape(o){const p=o.pts,hs=(o.holes||[]).filter(h=>h&&h.length>=3),xs=p.map(a=>+a[0]),ys=p.map(a=>+a[1]),x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x||1,h=Math.max(...ys)-y||1,id='p'+uid();
+ const ew=o.edge?w/14*(+o.ew||1):0,pad=ew*.58;
  const d=hs.length?polyPath(p)+hs.map(polyPath).join(''):p.map(a=>a.map(Number)).join(' ');
  const geom=hs.length?`<path d="${d}" fill-rule="evenodd"`:`<polygon points="${d}"`;
- const edge=o.edge?`${geom} fill="none" stroke="#FFFDF6" stroke-width="${w/30*(+o.ew||1)}" stroke-linejoin="round"/>`:'';
- return`<svg viewBox="${x} ${y} ${w} ${h}">`+(o.src?`<clipPath id="${id}">${geom}/></clipPath><image href="${esc(o.src)}" width="100" height="${+o.H}" preserveAspectRatio="none" clip-path="url(#${id})"/>`
- :pattern(id,o.pat,o.c,o.c2,o.ps)+`${geom} fill="url(#${id})"/>`)+edge+'</svg>'}
+ const edge=ew?`${geom} fill="none" stroke="#FFFDF6" stroke-width="${ew}" stroke-linejoin="round" stroke-linecap="round"/>`:'';
+ return`<svg viewBox="${x-pad} ${y-pad} ${w+pad*2} ${h+pad*2}" style="overflow:visible">`+edge+(o.src?`<clipPath id="${id}">${geom}/></clipPath><image href="${esc(o.src)}" width="100" height="${+o.H}" preserveAspectRatio="none" clip-path="url(#${id})"/>`
+ :pattern(id,o.pat,o.c,o.c2,o.ps)+`${geom} fill="url(#${id})"/>`)+'</svg>'}
 const eye=f=>[27,73].map(f).join(''),K='#4d3a2d',ball=(x,r)=>`<circle cx="${x}" cy="50" r="${r}" fill="#FFFDF6" stroke="${K}" stroke-width="3"/>`;
 const DECO={속눈썹눈:eye(x=>ball(x,21)+`<circle cx="${x}" cy="55" r="10" fill="${K}"/><path d="M${x-15} 33l-7-11M${x} 29V15M${x+15} 33l7-11" stroke="${K}" stroke-width="4"/>`),
  웃는눈:eye(x=>`<path d="M${x-18} 58Q${x} 30 ${x+18} 58" fill="none" stroke="${K}" stroke-width="7" stroke-linecap="round"/>`),
