@@ -294,8 +294,6 @@ dlg.addEventListener('change',e=>{const k=e.target.dataset.m;if(k)act((k==='mont
 
 /* 시작 */
 function seed(){if(S.meta?.seeded)return;
- ['집','물결','메모지','클로버','하트','별','구름','나비','원','둥근탭','튤립','물결'].forEach((s,i)=>put('items/s'+i,{t:'cut',pts:SH[s],c:COL[[4,2,0,5,1,0,7,2,3,11,9,5][i]],pat:['dot','ging','solid','heart','solid','solid','solid','diag','dot','ging','solid','star'][i],edge:true,x:14+i%4*24,y:32+(i/4|0)*24,w:20,r:[-4,3,-2,4][i%4],z:1}));
- [[24,9,7],[76,11,5]].forEach((a,i)=>put('items/t'+i,{t:'cut',pts:TAPE,c:COL[a[2]],pat:'stripe',x:a[0],y:a[1],w:9,r:i?18:-20,z:2}));
  put('meta/seeded',true)}
 /* 친구 구경 · 같이 꾸미기 */
 const ro=()=>view===2||!!(view&&peek&&S.f.perm!=='edit'),fname=()=>S.members?.[peek]?.name||'친구';
